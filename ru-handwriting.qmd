@@ -1,0 +1,115 @@
+; Russian handwriting conversion for Paper Pro. Keep the native language valid.
+VERSION "3.29.1.0"
+
+AFFECT REBUILD /qml/device/view/settings/LanguageAndKeyboard.qml
+    LOCATE BEFORE ALL
+    INSERT { import QtCore as RuCore; }
+    LOCATE AFTER { id: root }
+    INSERT {
+        ; property bool ruHwrSelected: false;
+        readonly property QtObject ruHwrStore: RuCore.Settings {
+            location: "file:///home/root/xovi/exthome/qt-resource-rebuilder/ru-handwriting.ini"
+        }
+        function refreshRuHwr() {
+            ruHwrStore.sync();
+            ruHwrSelected = ruHwrStore.value("language", "") === "ru_RU";
+        }
+        Component.onCompleted: refreshRuHwr();
+        onVisibleChanged: if (visible && ruHwrStore) refreshRuHwr();
+    }
+
+    LOCATE BEFORE { qsTr(HandwritingLanguageModel.language(Settings.handwritingConversionLanguage)) }
+    INSERT { root.ruHwrSelected ? "Russian" : }
+
+    LOCATE BEFORE { HandwritingLanguageModel.languageNames() }
+    REMOVE LOCATED
+    INSERT { Array.prototype.slice.call(HandwritingLanguageModel.languageNames()).concat(["Russian"]).sort() }
+
+    LOCATE BEFORE { HandwritingLanguageModel.getLanguageNameIndex(HandwritingLanguageModel.language(Settings.handwritingConversionLanguage)) }
+    REMOVE LOCATED
+    INSERT { model.indexOf(root.ruHwrSelected ? "Russian" : HandwritingLanguageModel.language(Settings.handwritingConversionLanguage)) }
+
+    LOCATE BEFORE { Settings.handwritingConversionLanguage = HandwritingLanguageModel.languageCode(selection); }
+    INSERT {
+        root.ruHwrSelected = selection === "Russian";
+        root.ruHwrStore.setValue("language", root.ruHwrSelected ? "ru_RU" : "");
+        root.ruHwrStore.sync();
+        if (root.ruHwrSelected) {
+            subpageLoader.sourceComponent = null;
+            return;
+        }
+    }
+END REBUILD
+
+AFFECT REBUILD /qt/qml/xofm/modules/onboarding/ui/qml/HWCLanguagePageWindow.qml
+    LOCATE BEFORE ALL
+    INSERT { import QtCore as RuCore; }
+    LOCATE AFTER { id: root }
+    INSERT {
+        ; property bool ruHwrSelected: false;
+        readonly property QtObject ruHwrStore: RuCore.Settings {
+            location: "file:///home/root/xovi/exthome/qt-resource-rebuilder/ru-handwriting.ini"
+        }
+        function refreshRuHwr() {
+            ruHwrStore.sync();
+            ruHwrSelected = ruHwrStore.value("language", "") === "ru_RU";
+        }
+        Component.onCompleted: refreshRuHwr();
+        onVisibleChanged: if (visible && ruHwrStore) refreshRuHwr();
+    }
+
+    LOCATE BEFORE { text: HandwritingLanguageModel.language(Settings.handwritingConversionLanguage) }
+    REMOVE LOCATED
+    INSERT { text: root.ruHwrSelected ? "Russian" : HandwritingLanguageModel.language(Settings.handwritingConversionLanguage) }
+
+    LOCATE BEFORE { HandwritingLanguageModel.languageNames() }
+    REMOVE LOCATED
+    INSERT { Array.prototype.slice.call(HandwritingLanguageModel.languageNames()).concat(["Russian"]).sort() }
+
+    LOCATE BEFORE { HandwritingLanguageModel.getLanguageNameIndex(HandwritingLanguageModel.language(Settings.handwritingConversionLanguage)) }
+    REMOVE LOCATED
+    INSERT { model.indexOf(root.ruHwrSelected ? "Russian" : HandwritingLanguageModel.language(Settings.handwritingConversionLanguage)) }
+
+    LOCATE BEFORE { Settings.handwritingConversionLanguage = HandwritingLanguageModel.languageCode(selection); }
+    INSERT {
+        root.ruHwrSelected = selection === "Russian";
+        root.ruHwrStore.setValue("language", root.ruHwrSelected ? "ru_RU" : "");
+        root.ruHwrStore.sync();
+        if (root.ruHwrSelected) {
+            handwritingLoader.active = false;
+            return;
+        }
+    }
+END REBUILD
+
+; Both conversion paths use this bar. Read the choice at the start of each job.
+AFFECT REBUILD /qml/common/HwcNotificationBar.qml
+    LOCATE BEFORE ALL
+    INSERT { import QtCore as RuCore; }
+    LOCATE AFTER { id: root }
+    INSERT {
+        ; property bool ruHwrJob: false;
+        readonly property QtObject ruHwrStore: RuCore.Settings {
+            location: "file:///home/root/xovi/exthome/qt-resource-rebuilder/ru-handwriting.ini"
+        }
+        function ruHwrLanguage() {
+            ruHwrStore.sync();
+            ruHwrJob = ruHwrStore.value("language", "") === "ru_RU";
+            return ruHwrJob ? "ru_RU" : Settings.handwritingConversionLanguage;
+        }
+    }
+    LOCATE BEFORE { HandwritingLanguageModel.languageWithRegion }
+    INSERT { root.ruHwrJob ? "Russian" : }
+END REBUILD
+
+AFFECT REBUILD /qml/device/view/documentview/HwcSelection.qml
+    LOCATE BEFORE { Settings.handwritingConversionLanguage }
+    REMOVE LOCATED
+    INSERT { handwritingBar.ruHwrLanguage() }
+END REBUILD
+
+AFFECT REBUILD /qml/device/view/documentview/HwcDialog.qml
+    LOCATE BEFORE { Settings.handwritingConversionLanguage }
+    REMOVE LOCATED
+    INSERT { handwritingBar.ruHwrLanguage() }
+END REBUILD

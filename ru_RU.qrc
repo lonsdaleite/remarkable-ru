@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/misc/keyboards/ru_RU">
+    <file alias="keyboard_layout.json">ru_RU.keyboard_layout.json</file>
+  </qresource>
+</RCC>
